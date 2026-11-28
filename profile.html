@@ -56,11 +56,6 @@
         // 动态年份
         document.getElementById('year').textContent = new Date().getFullYear();
 
-        // 初始化加载
-        document.addEventListener('DOMContentLoaded', function () {
-            loadProfiles();
-        });
-
         // 标准化 id 参数
         const urlParams = new URLSearchParams(window.location.search);
         let id = urlParams.get('id');

@@ -5,11 +5,35 @@
     // 前后端同端口部署（无论直连、局域网还是端口映射），API 永远走同源相对路径
     const API_BASE = '';
 
-    // HTML 转义，防 XSS
+    // HTML 转义，防 XSS（Markdown 不可用时的回退）
     function esc(s) {
         return String(s == null ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    // 留言 Markdown 渲染：marked 解析 + DOMPurify 消毒（与资料页同一安全管线）
+    // 仅支持行内与引用/列表类语法；禁掉图片与标题，防外链追踪和排版炸裂
+    function mdRender(text) {
+        if (typeof marked === 'undefined' || typeof DOMPurify === 'undefined') {
+            // CDN 不可用时回退：纯文本 + 手动换行
+            return esc(text).replace(/\n/g, '<br>');
+        }
+        marked.setOptions({ breaks: true, gfm: true });
+        const html = marked.parse(String(text == null ? '' : text));
+        const clean = DOMPurify.sanitize(html, {
+            FORCE_BODY: true,
+            FORBID_TAGS: ['img', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'style'],
+            FORBID_ATTR: ['style']
+        });
+        // 链接一律新窗口打开并加 rel
+        const tpl = document.createElement('template');
+        tpl.innerHTML = clean;
+        tpl.content.querySelectorAll('a').forEach(a => {
+            a.setAttribute('target', '_blank');
+            a.setAttribute('rel', 'noopener noreferrer');
+        });
+        return tpl.innerHTML;
     }
 
     // 注入样式
@@ -32,7 +56,15 @@
         .gb-item { border-left: 3px solid var(--sky-blue, #6aa9e9); background: #f6faff; border-radius: 0 8px 8px 0; padding: .7rem 1rem; }
         .gb-item-head { display: flex; justify-content: space-between; font-size: .85rem; color: var(--text-light, #8a97a8); margin-bottom: .3rem; }
         .gb-item-name { font-weight: 600; color: var(--text-dark, #3a4a5c); }
-        .gb-item-content { white-space: pre-wrap; word-break: break-word; font-size: .95rem; line-height: 1.7; }
+        .gb-item-content { word-break: break-word; font-size: .95rem; line-height: 1.7; }
+        .gb-item-content p { margin: 0 0 .4em; }
+        .gb-item-content p:last-child { margin-bottom: 0; }
+        .gb-item-content blockquote { margin: .4em 0; padding: .2em .8em; border-left: 3px solid var(--coral-pink, #f49bb0); color: var(--text-light, #8a97a8); background: rgba(244,155,176,.06); border-radius: 0 6px 6px 0; }
+        .gb-item-content code { background: rgba(106,169,233,.12); border-radius: 4px; padding: .1em .35em; font-size: .9em; }
+        .gb-item-content pre { background: rgba(106,169,233,.08); border-radius: 6px; padding: .6em .8em; overflow-x: auto; }
+        .gb-item-content pre code { background: none; padding: 0; }
+        .gb-item-content a { color: var(--sky-blue, #6aa9e9); }
+        .gb-item-content ul, .gb-item-content ol { margin: .3em 0; padding-left: 1.4em; }
         .gb-tip { text-align: center; color: var(--text-light, #8a97a8); font-size: .9rem; padding: .8rem 0; }
         .gb-err { color: #e05a6d; font-size: .85rem; }
         `;
@@ -77,7 +109,7 @@
                     <span class="gb-item-name">${esc(m.name)}</span>
                     <span>${esc(m.time)}</span>
                 </div>
-                <div class="gb-item-content">${esc(m.content)}</div>
+                <div class="gb-item-content">${mdRender(m.content)}</div>
             </div>
         `).join('');
     }
@@ -96,7 +128,7 @@
             <div class="gb-box">
                 <form class="gb-form">
                     <input type="text" class="gb-name" maxlength="32" placeholder="昵称（留空则为匿名）">
-                    <textarea class="gb-content" maxlength="500" placeholder="写下你想说的话…（最多 500 字）"></textarea>
+                    <textarea class="gb-content" maxlength="500" placeholder="写下你想说的话…（最多 500 字）&#10;支持 Markdown：**加粗** *斜体* [链接](网址) > 引用 以及行内代码"></textarea>
                     <button type="submit" class="gb-submit">送出留言</button>
                     <span class="gb-err"></span>
                 </form>
