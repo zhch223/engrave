@@ -56,6 +56,11 @@
         .gb-item { border-left: 3px solid var(--sky-blue, #6aa9e9); background: #f6faff; border-radius: 0 8px 8px 0; padding: .7rem 1rem; }
         .gb-item-head { display: flex; justify-content: space-between; font-size: .85rem; color: var(--text-light, #8a97a8); margin-bottom: .3rem; }
         .gb-item-name { font-weight: 600; color: var(--text-dark, #3a4a5c); }
+        .gb-tabs { display: flex; gap: .4rem; margin-bottom: 1rem; border-bottom: 1px solid #e3ebf5; padding-bottom: .6rem; }
+        .gb-tab { border: none; background: none; padding: .35rem 1rem; border-radius: 999px; font: inherit; font-size: .9rem; cursor: pointer; color: #8a97a8; transition: all .2s ease; }
+        .gb-tab:hover { background: rgba(106,169,233,.12); color: #6aa9e9; }
+        .gb-tab.active { background: linear-gradient(45deg, #6aa9e9, #f49bb0); color: #fff; }
+        .gb-gh-tip { font-size: .85rem; color: #8a97a8; background: #f6faff; border-radius: 8px; padding: .6rem .8rem; margin-bottom: .8rem; line-height: 1.6; }
         .gb-item-content { word-break: break-word; font-size: .95rem; line-height: 1.7; }
         .gb-item-content p { margin: 0 0 .4em; }
         .gb-item-content p:last-child { margin-bottom: 0; }
@@ -126,13 +131,23 @@
 
         container.innerHTML = `
             <div class="gb-box">
-                <form class="gb-form">
-                    <input type="text" class="gb-name" maxlength="32" placeholder="昵称（留空则为匿名）">
-                    <textarea class="gb-content" maxlength="500" placeholder="写下你想说的话…（最多 500 字）&#10;支持 Markdown：**加粗** *斜体* [链接](网址) > 引用 以及行内代码"></textarea>
-                    <button type="submit" class="gb-submit">送出留言</button>
-                    <span class="gb-err"></span>
-                </form>
-                <div class="gb-list"><div class="gb-tip">加载中…</div></div>
+                <div class="gb-tabs">
+                    <button type="button" class="gb-tab active" data-mode="local">站内留言</button>
+                    <button type="button" class="gb-tab" data-mode="github">GitHub 评论</button>
+                </div>
+                <div class="gb-local">
+                    <form class="gb-form">
+                        <input type="text" class="gb-name" maxlength="32" placeholder="昵称（留空则为匿名）">
+                        <textarea class="gb-content" maxlength="500" placeholder="写下你想说的话…（最多 500 字）&#10;支持 Markdown：**加粗** *斜体* [链接](网址) > 引用 以及行内代码"></textarea>
+                        <button type="submit" class="gb-submit">送出留言</button>
+                        <span class="gb-err"></span>
+                    </form>
+                    <div class="gb-list"><div class="gb-tip">加载中…</div></div>
+                </div>
+                <div class="gb-github" style="display:none">
+                    <div class="gb-gh-tip">使用 GitHub 账号登录后即可留言，评论保存在公开仓库 zhch223/engrave 的 Issues 中，GitHub 用户可以看到并回复。</div>
+                    <div class="gb-utterances"></div>
+                </div>
             </div>
         `;
 
@@ -169,7 +184,41 @@
                 submitBtn.disabled = false;
             }
         });
+
+        // 页签切换：站内留言 / GitHub 评论
+        const tabs = container.querySelectorAll('.gb-tab');
+        const localPane = container.querySelector('.gb-local');
+        const ghPane = container.querySelector('.gb-github');
+        tabs.forEach(t => t.addEventListener('click', function () {
+            tabs.forEach(x => x.classList.toggle('active', x === t));
+            const gh = t.dataset.mode === 'github';
+            localPane.style.display = gh ? 'none' : '';
+            ghPane.style.display = gh ? '' : 'none';
+            if (gh) loadGithubComments(container.querySelector('.gb-utterances'));
+        }));
     };
+
+    // GitHub 评论（utterances）：首次切到该页签时按需加载
+    let ghLoaded = false;
+    function loadGithubComments(target) {
+        if (!target || ghLoaded) return;
+        ghLoaded = true;
+        let cfg = { repo: 'zhch223/engrave', issueTerm: 'url', label: 'comment', theme: 'github-light' };
+        try {
+            if (typeof COMMENT_CONFIG !== 'undefined' && COMMENT_CONFIG.utterances) {
+                cfg = Object.assign(cfg, COMMENT_CONFIG.utterances);
+            }
+        } catch (e) {}
+        const s = document.createElement('script');
+        s.src = 'https://utteranc.es/client.js';
+        s.setAttribute('repo', cfg.repo);
+        s.setAttribute('issue-term', cfg.issueTerm);
+        s.setAttribute('label', cfg.label);
+        s.setAttribute('theme', cfg.theme);
+        s.setAttribute('crossorigin', 'anonymous');
+        s.async = true;
+        target.appendChild(s);
+    }
 
     // 覆盖 profile.js 的 utterances 加载入口，改用本地留言板
     document.addEventListener('DOMContentLoaded', function () {
