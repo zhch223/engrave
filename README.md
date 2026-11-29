@@ -112,6 +112,52 @@ python backend/server.py
 
 导航栏「投稿」进去，任意类型文件，单个 200MB 封顶，有进度条。传的东西只有后台能看到。
 
+## 部署到服务器
+
+线上跑在一台 Windows Server 2019 上，域名 engrave.xin 挂 CDN 后回源到源站。整套流程：
+
+1. 装 Python 3 和 Git for Windows，把仓库 clone 到服务器（如 `C:\engrave`）
+2. 服务常驻用 [NSSM](https://nssm.cc) 注册成系统服务，崩溃自动拉起、开机自启：
+
+   ```cmd
+   nssm install engrave "C:\Python39\python.exe" "C:\engrave\backend\server.py"
+   nssm set engrave AppDirectory C:\engrave
+   nssm start engrave
+   ```
+
+3. 端口：server.py 默认监听 **80**（`python backend/server.py 8080` 可以临时换端口）。Windows Server 上 80 经常被 IIS 占着，让出来：
+
+   ```cmd
+   net stop w3svc
+   net stop was
+   sc config w3svc start= disabled
+   sc config was start= disabled
+   ```
+
+4. 防火墙和安全组放行 80（以后上 HTTPS 还要放行 443）
+
+日常更新最省事的路径：服务器上 `git pull` 就生效——静态文件每次请求都是现读的，不用重启服务。
+
+## CDN 加速与缓存
+
+engrave.xin 前面挂了 CDN，回源协议 HTTP、端口 80（源站暂时没有证书，配 HTTPS 回源会 502，登录会直接失败）。
+
+缓存规则按匹配顺序从上到下，「不缓存」必须排在全站缓存之前：
+
+| 优先级 | 匹配条件 | 缓存时间 |
+|---|---|---|
+| 1 | 路径 `/api`、`/admin` | 不缓存 |
+| 2 | 扩展名 `.html` `.json` `.md` `.xml` `.txt` | 不缓存 |
+| 3 | 扩展名 `.css` `.js` `.svg` `.woff2` `.ttf` | 7 天 |
+| 4 | 扩展名 `.jpg` `.jpeg` `.png` `.webp` `.gif` `.ico` | 30 天 |
+
+两个踩过的坑：
+
+- `/api` 这类**没有扩展名**的路径，按扩展名匹配不到规则，会掉进全站缓存里——留言接口被缓存 7 天的直接后果就是新留言不显示。所以接口必须用路径/目录规则单独排除，并放在最前面
+- 页面壳和资料卡数据（html/json/md）不缓存，是为了后台改完立即生效；代价是每次访问都回源，好在这些文件都很小
+
+更新代码或后台换头像后，记得去 CDN 控制台提交一次「URL 刷新」，不然旧文件要等缓存到期。头像和资料照片是全站流量大头，CDN 缓存命中后，源站很小的上行带宽也够用。
+
 ## 数据备份
 
 代码推 GitHub，但下面这些只在本地，建议定期备份：
