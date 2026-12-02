@@ -78,6 +78,13 @@
                     <div class="progress-text" id="progText"></div>
                     <button type="submit" class="btn contrib-btn" id="btnSubmit">送出投稿</button>
                     <div class="contrib-msg" id="contribMsg"></div>
+                    <p class="direct-hint" id="directHint" style="margin-top:1rem; font-size:.85rem; color:var(--text-light); text-align:center;">
+                        文件很大或上传缓慢？试试 <a href="http://38.76.179.203/contribute.html" target="_blank" rel="noopener">直连上传入口</a>（不经过 CDN，同一份表单）
+                    </p>
+                    <script>
+                        // 已在直连地址上时隐藏提示，避免自我引用
+                        if (location.host !== 'engrave.xin') { document.getElementById('directHint').style.display = 'none'; }
+                    </script>
                 </form>
             </div>
         </div>
