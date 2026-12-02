@@ -189,6 +189,27 @@
             .profile-chips { gap: .35rem; }
             .chip { font-size: .8rem; padding: .2rem .7rem; }
         }
+        /* MD 语法说明弹窗 */
+        .md-modal { position: fixed; inset: 0; z-index: 300; display: none; background: rgba(44, 62, 80, .45);
+            align-items: flex-start; justify-content: center; padding: 3rem 1rem; overflow-y: auto; }
+        .md-modal.open { display: flex; }
+        .md-sheet { background: var(--pure-white); border-radius: 14px; max-width: 760px; width: 100%;
+            box-shadow: 0 10px 40px var(--shadow); overflow: hidden; }
+        .md-sheet-head { display: flex; justify-content: space-between; align-items: center; padding: .9rem 1.4rem;
+            background: linear-gradient(45deg, var(--light-blue), var(--light-pink)); }
+        .md-sheet-head h3 { margin: 0; font-weight: 400; font-size: 1.1rem; }
+        .md-sheet-body { padding: 1.2rem 1.6rem 1.6rem; max-height: 70vh; overflow-y: auto; }
+        .md-sheet-body h4 { margin: 1.1rem 0 .4rem; font-size: .95rem; color: var(--klein-blue); }
+        .md-sheet-body code { background: var(--light-gray); border: 1px solid var(--border-light); border-radius: 4px;
+            padding: .1rem .4rem; font-size: .86rem; }
+        .md-sheet-body pre { background: var(--light-gray); border: 1px solid var(--border-light); border-radius: 8px;
+            padding: .7rem .9rem; overflow-x: auto; margin: .35rem 0 .6rem; }
+        .md-sheet-body pre code { border: none; background: none; padding: 0; }
+        .md-sheet-body table { border-collapse: collapse; width: 100%; margin: .4rem 0 .8rem; font-size: .9rem; }
+        .md-sheet-body th, .md-sheet-body td { border: 1px solid var(--border-light); padding: .45rem .7rem; text-align: left; }
+        .md-sheet-body th { background: var(--light-blue); }
+        .md-tip { margin-top: 1rem; padding: .7rem 1rem; background: var(--light-blue); border-radius: 8px;
+            font-size: .85rem; color: var(--text-dark); }
     </style>
 </head>
 <body>
@@ -200,6 +221,7 @@
             </div>
             <div style="display:flex; align-items:center; gap:1rem;">
                 <div style="font-size:.85rem; color:var(--text-light);">资料卡与留言均保存于本地服务器，前台刷新即生效</div>
+                <button class="btn-logout" id="btnMdHelp" style="background:none; border:1px solid var(--border-light); color:var(--klein-blue); cursor:pointer;">MD 语法</button>
                 <button class="btn-logout" id="btnLogout">退出登录</button>
             </div>
         </nav>
@@ -837,6 +859,61 @@
             if (d.ok) { hideLogin(); loadStats(); loadMessages(); loadPeople(); loadContribs(); }
             else showLogin();
         }).catch(showLogin);
+    </script>
+
+    <!-- MD 语法说明弹窗 -->
+    <div class="md-modal" id="mdModal">
+        <div class="md-sheet">
+            <div class="md-sheet-head">
+                <h3>Markdown 语法速查</h3>
+                <button class="btn-logout" id="btnMdClose" style="cursor:pointer;">关闭</button>
+            </div>
+            <div class="md-sheet-body">
+                <h4>文本样式</h4>
+                <pre><code>**加粗**        *斜体*        ~~删除线~~        `行内代码`</code></pre>
+                <h4>标题（bio.md 可用，留言板不支持）</h4>
+                <pre><code># 一级标题
+## 二级标题
+### 三级标题</code></pre>
+                <h4>链接与图片</h4>
+                <pre><code>[显示文字](https://example.com)
+![图片描述](/data/people/人物ID/resources/文件名.jpg)</code></pre>
+                <p style="font-size:.88rem; color:var(--text-light); margin:.2rem 0 .6rem;">
+                    图片必须用站点根路径（以 <code>/</code> 开头），可直接用资源列表里的「插入bio」按钮自动生成，或用 <code>http</code> 外链。</p>
+                <h4>列表与引用</h4>
+                <pre><code>- 无序列表项
+1. 有序列表项
+
+&gt; 引用一段话</code></pre>
+                <h4>代码块与分割线</h4>
+                <pre><code>```python
+print("代码块")
+```
+
+---</code></pre>
+                <h4>表格</h4>
+                <pre><code>| 名字 | 日期 |
+| ---- | ---- |
+| 示例 | 2026 |</code></pre>
+                <table>
+                    <tr><th>名字</th><th>日期</th></tr>
+                    <tr><td>示例</td><td>2026</td></tr>
+                </table>
+                <div class="md-tip">
+                    两种编辑场景的差异：<strong>bio.md / 原文件编辑器</strong>支持以上全部语法（marked.js + DOMPurify 渲染，站内图片自动显示）；
+                    <strong>访客留言板</strong>支持加粗、斜体、删除线、链接、行内代码、代码块、引用、列表，不支持图片和标题。
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var m = document.getElementById('mdModal');
+            document.getElementById('btnMdHelp').addEventListener('click', function () { m.classList.add('open'); });
+            document.getElementById('btnMdClose').addEventListener('click', function () { m.classList.remove('open'); });
+            m.addEventListener('click', function (e) { if (e.target === m) m.classList.remove('open'); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') m.classList.remove('open'); });
+        })();
     </script>
 </body>
 </html>
