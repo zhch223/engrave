@@ -276,6 +276,13 @@
             </div>
             <div class="card">
                 <h2>投稿列表 <span style="font-size:.8rem; color:var(--text-light); font-weight:300;">（点击文件名下载）</span></h2>
+                <p id="adminDirectHint" style="font-size:.85rem; color:var(--text-light); margin:.3rem 0 1rem;">
+                    大文件下载缓慢？打开 <a href="http://38.76.179.203/admin" target="_blank" rel="noopener">直连后台</a>（不走 CDN，需用本机账号重新登录）
+                </p>
+                <script>
+                    // 已在直连地址上时隐藏提示，避免自我引用
+                    if (location.host !== 'engrave.xin') { document.getElementById('adminDirectHint').style.display = 'none'; }
+                </script>
                 <div style="overflow-x:auto;">
                     <table>
                         <thead><tr><th>编号</th><th>文件名</th><th>大小</th><th>投稿人</th><th>备注</th><th>IP</th><th>时间</th><th>操作</th></tr></thead>
