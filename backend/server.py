@@ -205,6 +205,23 @@ def _read_text(path):
 
 # ================= 资料卡操作 =================
 
+def _resolve_case_insensitive(norm_rel):
+    """Linux 大小写敏感，按段忽略大小写重新定位文件（兼容旧链接的小写目录名如 ohalka）"""
+    cur = FRONTEND_ROOT
+    for seg in norm_rel.replace("/", os.sep).split(os.sep):
+        if not seg or seg in (".", ".."):
+            return None
+        try:
+            entries = os.listdir(cur)
+        except OSError:
+            return None
+        match = next((e for e in entries if e.lower() == seg.lower()), None)
+        if match is None:
+            return None
+        cur = os.path.join(cur, match)
+    return cur
+
+
 def _list_people():
     ids = _load_profiles()
     result = []
@@ -383,10 +400,15 @@ class Handler(BaseHTTPRequestHandler):
         if os.path.isdir(file_path):
             file_path = os.path.join(file_path, "index.html")
         if not os.path.isfile(file_path):
-            file_path = os.path.join(FRONTEND_ROOT, "404.html")
-            if not os.path.isfile(file_path):
-                self._send(404, {"error": "not found"})
-                return
+            # Linux 大小写敏感：旧链接（如小写 ohalka）按段忽略大小写纠正后重试
+            fixed = _resolve_case_insensitive(norm_rel)
+            if fixed and os.path.isfile(fixed):
+                file_path = fixed
+            else:
+                file_path = os.path.join(FRONTEND_ROOT, "404.html")
+                if not os.path.isfile(file_path):
+                    self._send(404, {"error": "not found"})
+                    return
         ext = os.path.splitext(file_path)[1].lower()
         with open(file_path, "rb") as f:
             body = f.read()
